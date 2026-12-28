@@ -1,12 +1,33 @@
 # Brown Found Sound Toolkit
 
-**Open-source, self-contained WAV-stems → MIDI → Sheet Music & Audio QC toolkit** built by [Brown Found Sound](https://brown-found-sound.fred-brown-3.chatgpt.site).
+**Open-source, self-contained WAV-stems → MIDI → Sheet Music, Audio QC & AI Agent Skills toolkit** built by [Brown Found Sound](https://brown-found-sound.fred-brown-3.chatgpt.site).
 
-Point a single command at isolated audio stems (from **Suno Auto Split**, **Demucs / UVR**, or any DAW bounce) to generate:
-1. **Automatically refined per-stem & multi-track MIDI** using stem-specialized free SOTA models + closed-loop **Timbre-Matched Analysis-by-Synthesis** refinement.
+Point a single command (or an AI coding agent using the bundled `skills/`) at isolated audio stems — from **Suno Auto Split**, **Demucs / UVR**, or any DAW bounce — to generate:
+1. **Automatically refined per-stem & multi-track MIDI** using stem-specialized free SOTA models + closed-loop **Timbre-Matched Analysis-by-Synthesis**.
 2. **Strict acoustic Quality Control reports** (no octave folding, ±0.85 semitone pitch & melodic contour checks, lyric-to-audio timing checks, and onset-level piano transcription).
-3. **Interactive browser-based MIDI + Audio + Karaoke QC Studio** (`http://127.0.0.1:8765`) and **Canvas Piano Roll Viewer** for instant side-by-side listening against the original stems.
-4. **Publication-ready LilyPond Piano / Vocal / Guitar-Chord PDFs** with plain duplex title pages (`add_score_cover.swift`).
+3. **Interactive browser-based MIDI + Audio + Karaoke QC Studio** (`:8765`) and **Canvas Piano Roll Viewer** for instant side-by-side listening against the original stems.
+4. **Publication-ready LilyPond Piano / Vocal / Guitar-Chord PDFs**, Guitar Chords / Ultimate Guitar `.txt` & `.gp5` validation, and 1080p looping YouTube music videos.
+
+> **A Note on Moving Fast:** This toolkit is shared so other musicians, arrangers, and builders can produce faster *today* without starting from scratch. That said, open-source AI music transcription and audio tooling are evolving at breakneck speed — new models (such as `MuScriptor`, next-gen singing-voice transcribers, and differentiable synths) are landing every few months. Treat this repo as a modular launchpad, swap in stronger models as they arrive, and keep an eye on what's next!
+
+---
+
+## Visual Tour of the Tools
+
+### 1. MIDI + Audio + Karaoke QC Studio (`scripts/qc_midi_player.py`)
+Audition your engraved score MIDI synced bar-by-bar with the original full mix, isolated stems, click track, stereo L/R panning, and live karaoke lyrics — click any bar or word to loop and log QC flags.
+
+![MIDI QC Studio](docs/images/midi-qc-studio.png)
+
+### 2. Interactive Canvas Piano Roll + Waveform Viewer (`scripts/qc_piano_roll.py`)
+Inspect note onsets, durations, and pitch against the synchronized audio waveform with Split L/R playback (Original Left / MIDI Right), pitch-shift nudging, and live diff inspection.
+
+![Canvas Piano Roll Viewer](docs/images/piano-roll-viewer.png)
+
+### 3. Publication-Grade Engraved Sheet Music (`LilyPond` + `scripts/add_score_cover.swift`)
+Syllable-locked legato vocal notation, concert-pitch guitar chord symbols, playable two-hand piano accompaniment, and plain duplex title pages compiled with zero warnings.
+
+![Engraved Sheet Music Sample](docs/images/sheet-music-sample.png)
 
 ---
 
@@ -58,44 +79,56 @@ flowchart LR
     D1 --> R
     R --> M["Per-Stem .mid + combined_multitrack.mid<br/>+ autorefine_report.json"]
     M --> Q["Strict Pitch/Contour/Lyric QC<br/>+ Interactive MIDI QC Studio (:8765)"]
-    Q --> S["LilyPond Sheet Music PDF<br/>+ Duplex Cover Page"]
+    Q --> S["LilyPond Sheet Music PDF<br/>+ Guitar Chords + YouTube Video"]
 ```
 
 ---
 
-## Quickstart
+## Installation & Setup
 
-### Prerequisites
-- **Python 3.11** + [`uv`](https://docs.astral.sh/uv/) (recommended — handles all audio/ML dependencies cleanly in an isolated environment)
-- **`ffmpeg`** (for MP3/WAV conversion)
-- **LilyPond 2.24+** (optional, for engraving `.ly` scores to PDF/MIDI)
-- **Swift / macOS** (optional, for `add_score_cover.swift` duplex cover pages)
+### 1. Install System Prerequisites
+- **[`uv`](https://docs.astral.sh/uv/)** (manages Python 3.11 and all ML/audio dependencies automatically — no manual `venv` juggling):
+  ```bash
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  ```
+- **`ffmpeg`** (for decoding MP3/M4A stems to WAV and rendering looping videos):
+  ```bash
+  # macOS (Homebrew)
+  brew install ffmpeg
+  # Ubuntu / Debian
+  sudo apt install ffmpeg
+  ```
+- **LilyPond 2.24+** *(optional — needed to compile `.ly` files into sheet music PDFs & MIDIs)*:
+  ```bash
+  brew install lilypond
+  ```
 
-### 1. Run Automated Stems-to-MIDI on a Folder of Stems (or a Single WAV)
+### 2. Clone the Repository
+```bash
+git clone https://github.com/fred-brown-3/brown-found-sound-toolkit.git
+cd brown-found-sound-toolkit
+```
 
-Works out of the box with **Basic Pitch**, **Transkun 2.0**, **`pyworld`**, and our **Analysis-by-Synthesis** engine:
+### 3. Run Your First Automated Stems-to-MIDI Conversion
+Works out of the box with **Basic Pitch**, **Transkun 2.0**, **`pyworld`**, and our **Analysis-by-Synthesis** refiner (zero manual weight downloads required):
 
 ```bash
 uv run --python 3.11 --with "setuptools<81" --with-requirements requirements.txt \
   python scripts/stems_to_midi.py path/to/extracted_stems/ -o out/auto_midi --export-synth
 ```
 
-Options:
+Useful flags:
 - `--mode auto|vocal|piano|guitar|bass|strings|drums|other` — override automatic stem classification
 - `--lyrics-file lyrics.txt` — optional lyrics file (plain `.txt` or markdown with `## Suno Lyrics`) for vocal alignment
 - `--max-iters 4` — max Analysis-by-Synthesis refinement passes per stem
-- `--export-synth` — writes before/after resynthesized WAVs (`synth_compare/`) so you can hear the audio-to-audio convergence
+- `--export-synth` — saves before/after resynthesized WAVs (`out/auto_midi/synth_compare/`) so you can hear the audio-to-audio convergence
 
-### 2. Optional: Enable Full 3-Model Vocal Ensemble (`SOME` + `ROSVOT`)
-
-Out of the box, `stems_to_midi.py` runs Hard Auto-Tuned Basic Pitch V2 + Analysis-by-Synthesis on vocals with zero manual downloads. For the full **63.44% Onset F1** 3-Model Vocal Ensemble, clone these two open-source checkpoints into `./models/` (or set `BFS_MODELS_DIR=/path/to/models`):
+### 4. Optional: Enable the Full 3-Model Vocal Ensemble (`SOME` + `ROSVOT`)
+Out of the box, vocals run Hard Auto-Tuned Basic Pitch V2 + Analysis-by-Synthesis. To unlock the full **63.44% Onset F1** 3-Model Ensemble, clone these two free open-source checkpoints into `./models/` (or set `export BFS_MODELS_DIR=/path/to/models`):
 - **SOME:** [`openvpi/SOME`](https://github.com/openvpi/SOME) → place pretrained checkpoint under `models/SOME/pretrained/0119_continuous256_5spk/`
 - **ROSVOT:** [`RickyL-2000/ROSVOT`](https://github.com/RickyL-2000/ROSVOT) → place `rosvot`, `rwbd`, and `rmvpe` checkpoints under `models/ROSVOT/checkpoints/`
 
-### 3. Launch Interactive MIDI + Audio + Karaoke QC Studio
-
-Audition your generated score MIDI synced with the original full mix, isolated stems, click track, and live karaoke lyrics in your browser:
-
+### 5. Optional: Launch Interactive MIDI + Audio + Karaoke QC Studio
 ```bash
 # Register a song
 uv run --with mido python3 scripts/qc_midi_player.py --register \
@@ -110,12 +143,44 @@ uv run --with mido python3 scripts/qc_midi_player.py --register \
 # Start the shared QC Studio server on http://127.0.0.1:8765
 uv run --with mido python3 scripts/qc_midi_player.py --serve
 ```
-
 See [scripts/QC_STUDIO_GUIDE.md](scripts/QC_STUDIO_GUIDE.md) for the full QC Studio guide.
+
+### 6. Optional: Customize the Cover Page Copyright Notice
+When adding a plain duplex title page with `scripts/add_score_cover.swift` (macOS):
+```bash
+BFS_COPYRIGHT_HOLDER="Your Name" swift scripts/add_score_cover.swift \
+  "Song Title" score_nocover.pdf Song_Title_Piano_Vocal.pdf
+```
 
 ---
 
-## Toolkit Reference
+## AI Agent Skills (`skills/`)
+
+If you use an AI coding agent (**Antigravity**, **Claude Code**, **Codex**, **Cursor**, or any `SKILL.md`-compatible agent), this repo ships **7 ready-to-use AI skills** under `skills/` so your agent can run the entire music-production workflow end-to-end.
+
+### Installing the Skills Into Your Project
+Copy the `skills/` folders into your workspace's `.agents/skills/` directory (or your agent's global skills folder):
+```bash
+mkdir -p /path/to/your-music-project/.agents/skills
+cp -R skills/* /path/to/your-music-project/.agents/skills/
+```
+*(If a skill references Google Drive sync, replace `<YOUR_DRIVE_ROOT_FOLDER_ID>` in its `SKILL.md` with your own Drive folder ID, and replace `<Your Name>` / `<Your Artist Name>` with your credits.)*
+
+### Included Skills & How They Chain Together
+
+| Step | Skill | Purpose & When to Use | Bundled Scripts |
+|---:|---|---|---|
+| 1 | [`skills/stems-to-midi`](skills/stems-to-midi/SKILL.md) | **Core WAV → MIDI engine.** Runs `stems_to_midi.py` + Timbre-Matched Analysis-by-Synthesis across all stems and applies the `MMS_FA` Syllable-Driven Legato Vocal Engraving anti-jitter rule. | Uses `scripts/stems_to_midi.py` + `scripts/auto_midi/` |
+| 2 | [`skills/suno-to-piano-vocal-sheet`](skills/suno-to-piano-vocal-sheet/SKILL.md) | **Full Piano / Vocal / Guitar-Chord PDF.** Acquires Suno Auto Split stems, builds a Drums-anchored piecewise beat grid, validates exact bar durations & syllable counts in LilyPond, runs 4-way automated self-QC, and compiles PDF + MIDI. | `analyze_stems.py`, `qc_score.py`, `validate_and_build_ly.py` |
+| 3 | [`skills/suno-to-guitar-sheet`](skills/suno-to-guitar-sheet/SKILL.md) | **Guitar Chord Sheets.** Extracts chords & audio-verified lyrics into a clean markdown guitar chord chart and printable 1-page two-column Google Doc. | `analyze_chords.py`, `md_to_gdoc.py` |
+| 4 | [`skills/suno-to-youtube`](skills/suno-to-youtube/SKILL.md) | **Looping Music Videos.** Generates seamless 1080p AI-art morphing loops synchronized to your audio track for YouTube publishing. | `morph_loop.py`, `render.py`, `references/morph.md` |
+| 5 | [`skills/suno-publish`](skills/suno-publish/SKILL.md) | **Suno Visibility.** Publishes private Suno tracks to Public in a background Chrome tab and archives metadata locally. | — |
+| 6 | [`skills/publish-to-ultimate-guitar`](skills/publish-to-ultimate-guitar/SKILL.md) | **Ultimate Guitar Submission & GP5 Validation.** Converts markdown chord charts to Ultimate Guitar Chords format, validates Guitar Pro 5 (`.gp5`) tabs, and populates the UG submission form. | `md_to_ug.py`, `validate_ug_tab_gp5.py` |
+| 7 | [`skills/ug-feedback-review`](skills/ug-feedback-review/SKILL.md) | **Moderation Follow-Up.** Reviews Ultimate Guitar Approval Queue moderator comments, proposes a per-track fix plan, and applies approved revisions cleanly. | — |
+
+---
+
+## Script Reference
 
 | Script | Purpose |
 |---|---|
@@ -133,22 +198,6 @@ See [scripts/QC_STUDIO_GUIDE.md](scripts/QC_STUDIO_GUIDE.md) for the full QC Stu
 | `scripts/qc_midi_player.py` | Multi-song browser **MIDI + Audio + Karaoke QC Studio** (`http://127.0.0.1:8765`) |
 | `scripts/qc_piano_roll.py` + `scripts/piano_roll/` | Interactive Canvas Piano Roll + Waveform QC Viewer |
 | `scripts/add_score_cover.swift` | Prepends a clean white duplex title page with customizable copyright footer (`BFS_COPYRIGHT_HOLDER`) |
-
----
-
-## AI Agent Skills (`skills/`)
-
-Every workflow in this repo also ships as a ready-to-use **`SKILL.md`** package under `skills/` (compatible with Antigravity, Claude Code, Codex, Cursor, and any `SKILL.md`-aware coding agent). Copy any folder into your project's `.agents/skills/` directory to let an AI agent run the pipeline autonomously:
-
-| Skill | What It Automates | Bundled Scripts |
-|---|---|---|
-| [`skills/stems-to-midi`](skills/stems-to-midi/SKILL.md) | Automated multi-stem WAV → MIDI + Timbre-Matched Analysis-by-Synthesis + `MMS_FA` Syllable-Driven Legato Vocal Engraving | Uses `scripts/stems_to_midi.py` + `scripts/auto_midi/` |
-| [`skills/suno-to-piano-vocal-sheet`](skills/suno-to-piano-vocal-sheet/SKILL.md) | End-to-end Suno Auto Split stems → piecewise beat-grid analysis → validated LilyPond PVG PDF/MIDI → automated self-QC | `analyze_stems.py`, `qc_score.py`, `validate_and_build_ly.py` |
-| [`skills/suno-to-guitar-sheet`](skills/suno-to-guitar-sheet/SKILL.md) | Extract chords & audio-verified lyrics into a guitar chord chart and printable 1-page two-column Google Doc | `analyze_chords.py`, `md_to_gdoc.py` |
-| [`skills/publish-to-ultimate-guitar`](skills/publish-to-ultimate-guitar/SKILL.md) | Convert local chord sheets to Ultimate Guitar Chords format, validate Guitar Pro 5 (`.gp5`) tabs, and populate UG submissions | `md_to_ug.py`, `validate_ug_tab_gp5.py` |
-| [`skills/suno-to-youtube`](skills/suno-to-youtube/SKILL.md) | Render 1080p seamless AI-art morphing looping music videos from audio tracks for YouTube | `morph_loop.py`, `render.py`, `references/morph.md` |
-| [`skills/suno-publish`](skills/suno-publish/SKILL.md) | Publish private Suno tracks cleanly in a background Chrome tab and archive metadata | — |
-| [`skills/ug-feedback-review`](skills/ug-feedback-review/SKILL.md) | Review Ultimate Guitar Approval Queue moderator feedback and apply approved chart revisions | — |
 
 ---
 
