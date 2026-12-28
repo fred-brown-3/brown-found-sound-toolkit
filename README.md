@@ -136,6 +136,22 @@ See [scripts/QC_STUDIO_GUIDE.md](scripts/QC_STUDIO_GUIDE.md) for the full QC Stu
 
 ---
 
+## AI Agent Skills (`skills/`)
+
+Every workflow in this repo also ships as a ready-to-use **`SKILL.md`** package under `skills/` (compatible with Antigravity, Claude Code, Codex, Cursor, and any `SKILL.md`-aware coding agent). Copy any folder into your project's `.agents/skills/` directory to let an AI agent run the pipeline autonomously:
+
+| Skill | What It Automates | Bundled Scripts |
+|---|---|---|
+| [`skills/stems-to-midi`](skills/stems-to-midi/SKILL.md) | Automated multi-stem WAV → MIDI + Timbre-Matched Analysis-by-Synthesis + `MMS_FA` Syllable-Driven Legato Vocal Engraving | Uses `scripts/stems_to_midi.py` + `scripts/auto_midi/` |
+| [`skills/suno-to-piano-vocal-sheet`](skills/suno-to-piano-vocal-sheet/SKILL.md) | End-to-end Suno Auto Split stems → piecewise beat-grid analysis → validated LilyPond PVG PDF/MIDI → automated self-QC | `analyze_stems.py`, `qc_score.py`, `validate_and_build_ly.py` |
+| [`skills/suno-to-guitar-sheet`](skills/suno-to-guitar-sheet/SKILL.md) | Extract chords & audio-verified lyrics into a guitar chord chart and printable 1-page two-column Google Doc | `analyze_chords.py`, `md_to_gdoc.py` |
+| [`skills/publish-to-ultimate-guitar`](skills/publish-to-ultimate-guitar/SKILL.md) | Convert local chord sheets to Ultimate Guitar Chords format, validate Guitar Pro 5 (`.gp5`) tabs, and populate UG submissions | `md_to_ug.py`, `validate_ug_tab_gp5.py` |
+| [`skills/suno-to-youtube`](skills/suno-to-youtube/SKILL.md) | Render 1080p seamless AI-art morphing looping music videos from audio tracks for YouTube | `morph_loop.py`, `render.py`, `references/morph.md` |
+| [`skills/suno-publish`](skills/suno-publish/SKILL.md) | Publish private Suno tracks cleanly in a background Chrome tab and archive metadata | — |
+| [`skills/ug-feedback-review`](skills/ug-feedback-review/SKILL.md) | Review Ultimate Guitar Approval Queue moderator feedback and apply approved chart revisions | — |
+
+---
+
 ## License
 
 MIT License — see [LICENSE](LICENSE). Free to use, remix, and build on for your own music!
