@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piano Roll · MIDI QC</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="identity"><span class="mark" aria-hidden="true">▥</span><div><h1>Piano Roll</h1><p>MIDI QC Studio</p></div></div>
+    <label class="song"><span>Recording</span><select id="song"></select></label>
+    <div class="file-actions">
+      <button id="undo" title="Undo (⌘Z)">Undo</button><button id="redo" title="Redo (⇧⌘Z)">Redo</button>
+      <button id="shortcuts" title="Keyboard and mouse shortcuts (?)">Shortcuts</button>
+      <button id="save" title="Save draft (⌘S / Ctrl+S)">Save draft</button><button id="export" class="accent">Export MIDI</button>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <section>
+        <h2>MIDI tracks</h2>
+        <label class="stack">Preset
+          <select id="preset"><option value="all">All tracks</option><option value="vocal">Vocals + metronome</option>
+            <option value="instrument">Piano / accompaniment + metronome</option>
+            <option value="rhythm">Rhythm + metronome</option><option value="manual" disabled>Custom</option>
+          </select>
+        </label>
+        <div id="focusPresets" class="compact-buttons" aria-label="Focus presets">
+          <button data-focus="lead">Lead vocal</button><button data-focus="backing">Backing vocals</button>
+          <button data-focus="piano">Piano</button><button data-focus="guitar">Guitar chords</button>
+          <button data-focus="mix">Mix</button><button data-focus="none">No focus</button>
+        </div>
+        <p class="subtle">Uncheck a track to hide and mute it. Focus a MIDI track to edit.</p>
+        <div id="tracks"></div>
+      </section>
+      <section>
+        <h2>Audio waveforms</h2>
+        <div class="compact-buttons" aria-label="Waveform presets">
+          <button data-wave="all">All</button><button data-wave="none">None</button>
+          <button data-wave="vocals">Vocals</button><button data-wave="accomp">Accomp.</button>
+          <button data-wave="rhythm">Rhythm</button>
+        </div>
+        <div id="stems"></div>
+        <p class="subtle">Checked stems are visible and audible. Use Mix for the original stereo recording.</p>
+      </section>
+      <section class="flags">
+        <div class="section-head"><h2>Review flags</h2><button id="flag">Add flag</button></div>
+        <label class="stack">Show <select id="flagFilter">
+          <option value="open">Open flags</option><option value="closed">Closed flags</option>
+          <option value="deleted">Deleted flags</option>
+        </select></label>
+        <div id="flags"></div>
+        <button id="copyReview" hidden>Copy AI review prompt</button>
+      </section>
+    </aside>
+    <div class="editor">
+      <div class="transport" aria-label="Transport and editing controls">
+        <button id="play" class="accent" aria-label="Play">▶</button>
+        <button id="home" title="Return to the start (Home)" aria-label="Return to the start">↤</button>
+        <label>Speed <select id="speed" title="Playback speed (− / +)">
+          <option value=".25">25%</option><option value=".5">50%</option><option value=".65">65%</option>
+          <option value=".75">75%</option><option value=".85">85%</option><option value="1" selected>100%</option>
+          <option value="1.25">125%</option>
+        </select></label>
+        <button id="reset" title="Reset playhead, zoom, speed, focus, and track visibility. Keeps edits and flags.">Reset view</button>
+        <output id="position">1.1</output><span class="divider"></span>
+        <label>Bar <input id="bar" type="number" min="1" value="1" aria-label="Jump to bar"></label>
+        <label>Snap <select id="snap">
+          <option value="4">1/16</option><option value="8">1/32</option><option value="2">1/8</option>
+          <option value="1">Beat</option><option value="0">Off</option>
+        </select></label>
+        <span class="divider"></span>
+        <label>Time zoom <input id="zoom" type="range" min="12" max="220" value="67" aria-label="Time zoom"></label>
+        <label>Pitch zoom <input id="pitchzoom" type="range" min="8" max="27" value="13" aria-label="Pitch zoom"></label>
+      </div>
+      <nav class="song-map" aria-label="Song map">
+        <div class="map-heading"><span>Song map</span><output id="mapLocation"></output></div>
+        <div id="mapSections" class="map-sections"></div>
+        <div id="mapBars" class="map-bars"></div>
+      </nav>
+      <div id="grid" class="grid">
+        <div id="scroll" tabindex="0" aria-label="Piano roll timeline"><div id="spacer"><canvas id="canvas"></canvas></div></div>
+        <div id="loading">Loading recording…</div>
+      </div>
+      <div id="waveNav" class="wave-nav" hidden>
+        <span id="waveSummary"></span><button id="waveUp" title="Previous waveform lanes" aria-label="Previous waveform lanes">↑</button>
+        <button id="waveDown" title="Next waveform lanes" aria-label="Next waveform lanes">↓</button>
+      </div>
+      <div class="inspector">
+        <div id="selection">Drag notes to move them. Double-click to add or remove. ⌘-drag to flag a passage.</div>
+        <button id="flagPerformance" hidden title="Flag the selected note or current measure for dynamics or pitch-slide review">Flag performance</button>
+        <div id="lyricTools" hidden><button id="left" title="Move to the previous note">← Syllable</button>
+          <button id="right" title="Move to the next note">Syllable →</button>
+          <label><input id="word" type="checkbox"> Whole word</label>
+          <label><input id="boundary" type="checkbox"> Adjacent bar</label>
+        </div>
+      </div>
+      <div id="performance" class="performance" hidden></div>
+      <footer id="status" role="status"></footer>
+    </div>
+  </main>
+  <dialog id="shortcutDialog">
+    <form method="dialog">
+      <h2>Keyboard and mouse shortcuts</h2>
+      <p class="subtle">Choose a focus track, then click a note or a cell on the grid. Shortcuts apply to that selection.</p>
+      <dl class="cheat-sheet">
+        <dt>← / →</dt><dd>Move a note by one snap step, or move a selected syllable to the neighboring note.</dd>
+        <dt>↑ / ↓</dt><dd>Move a note by one semitone. For percussion, move to the adjacent drum lane.</dd>
+        <dt>Shift + ← / →</dt><dd>Shorten or lengthen the selected note by one snap step.</dd>
+        <dt>Shift + ↑ / ↓</dt><dd>Move a pitched note up or down one octave.</dd>
+        <dt>N</dt><dd>Add a note at the selected empty cell.</dd>
+        <dt>Delete / Backspace</dt><dd>Remove the selected note.</dd>
+        <dt>⌘Z / ⇧⌘Z</dt><dd>Undo / redo. Use Ctrl on Windows.</dd>
+        <dt>⌘S</dt><dd>Save the draft. Use Ctrl on Windows.</dd>
+        <dt>Space / Home</dt><dd>Play or pause / jump to the beginning.</dd>
+        <dt>− / +</dt><dd>Slower / faster playback.</dd>
+        <dt>F / ?</dt><dd>Flag at the playhead / show this sheet.</dd>
+        <dt>Drag / drag right edge</dt><dd>Move / resize a note.</dd>
+        <dt>Double-click</dt><dd>Add or remove a note in the focused track.</dd>
+        <dt>⌘-drag / right-click</dt><dd>Flag a passage / flag a point. Ctrl-drag also works.</dd>
+      </dl>
+      <div class="dialog-actions"><button class="accent">Done</button></div>
+    </form>
+  </dialog>
+  <dialog id="flagDialog">
+    <form id="flagForm">
+      <h2>Flag this passage</h2><p id="flagLocation"></p>
+      <div id="categories">
+        <label><input type="checkbox" value="Off Beat"> Rhythm</label>
+        <label><input type="checkbox" value="Off Pitch"> Pitch</label>
+        <label><input type="checkbox" value="Pitch &amp; Timing"> Both</label>
+        <label><input type="checkbox" value="Words Off"> Syllables</label>
+        <label><input type="checkbox" value="Chord Wrong"> Chords</label>
+        <label><input type="checkbox" value="Piano Off"> Piano</label>
+        <label><input type="checkbox" value="Dynamics"> Dynamics</label>
+        <label><input type="checkbox" value="Pitch slide"> Pitch slide</label>
+      </div>
+      <label class="stack">Comment<textarea id="note" rows="4" maxlength="4000" placeholder="What should we listen for?"></textarea></label>
+      <label><input type="checkbox" id="review" checked> Request deeper AI review</label>
+      <p id="flagError" role="status"></p>
+      <div class="dialog-actions"><button id="cancel" type="button">Cancel</button><button class="accent" type="submit">Save flag</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

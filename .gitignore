@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# macOS
+.DS_Store
+
+# Audio, stems, model weights, and scratch outputs
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.mp4
+*.ckpt
+*.pt
+*.pth
+*.onnx
+models/
+stems/
+_work/
+out/
+exports/
+*.sqlite3
+
+# Secrets / local env
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+token.json
